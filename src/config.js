@@ -6,40 +6,54 @@
 // (`gladys.getConfig()`) and notifies you of every change through
 // `gladys.onConfigUpdated()`.
 //
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Besides the form fields, the integration stores the SmartRent session tokens
+// as config keys OUTSIDE the config_schema (never shown in the UI): a refresh
+// token survives a restart, so an account protected by two-factor
+// authentication does not need a new code every time the container starts.
 // -----------------------------------------------------------------------------
 
 // Defaults: they MUST stay consistent with the `default` values declared in the
 // `config_schema` of the manifest.
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
+  email: '',
+  password: '',
+  tfa_code: '',
+  // Seconds between two full refreshes through the REST API. The real-time
+  // socket carries most changes; the refresh catches what it does not carry
+  // (online status, battery level) and what it missed while down.
   poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
 };
+
+export const MIN_POLL_FREQUENCY = 60;
+export const MAX_POLL_FREQUENCY = 3600;
+
+// Internal keys (not in config_schema), written by the integration itself.
+export const TOKEN_KEYS = ['access_token', 'refresh_token', 'token_expires', 'token_email'];
 
 /**
  * Merge the user config with the defaults.
  * @param {Record<string, unknown>} raw config returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const pollFrequency = Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency);
   return {
     ...DEFAULT_CONFIG,
     ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    email: String(raw.email ?? '').trim(),
+    password: String(raw.password ?? ''),
+    // Codes are typed by hand: drop the spaces some apps show in the middle.
+    tfa_code: String(raw.tfa_code ?? '').replace(/\s+/g, ''),
+    poll_frequency: Number.isFinite(pollFrequency)
+      ? Math.min(MAX_POLL_FREQUENCY, Math.max(MIN_POLL_FREQUENCY, pollFrequency))
+      : DEFAULT_CONFIG.poll_frequency,
   };
+}
+
+/**
+ * The part of the config that requires a new SmartRent session when it
+ * changes. The token keys are left out: the integration writes them itself,
+ * and their echo must not restart the connection.
+ */
+export function connectionFingerprint(config) {
+  return JSON.stringify([config.email, config.password, config.tfa_code, config.poll_frequency]);
 }

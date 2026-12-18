@@ -1,41 +1,52 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
-//
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
+// Scene actions (manifest `scene_actions`), registered by src/app.js with
 // `gladys.onSceneAction(key, ...)`.
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
+//   - `fields` arrive RESOLVED (scene variables substituted, defaults applied,
+//     validated by the core); a `"source": "devices"` field is the chosen
+//     device external_id — any device of the integration, so the handlers
+//     check its type;
+//   - each handler resolves the declared `outputs` (scalars only);
+//   - throwing fails THIS action only: the scene logs it and continues.
+//   - no scene event is ever fired as a consequence of an action (the lock
+//     events come from what the lock reports, not from the command).
 //
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Scene TRIGGERS are fired by src/service.js (publishSceneEvent).
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  async refresh_devices(service) {
+    logger.info('Scene action refresh_devices');
+    if (!service.connected) {
+      throw new Error('The integration is not connected to SmartRent');
+    }
+    return service.refresh();
+  },
+
+  async set_lock(service, { fields }) {
+    logger.info(`Scene action set_lock <- ${fields.device} (${fields.action})`);
+    const locked = fields.action !== 'unlock';
+    await service.setLocked(fields.device, locked);
+    return { locked };
+  },
+
+  async lock_all(service) {
+    logger.info('Scene action lock_all');
+    return { locked_count: await service.lockAll() };
+  },
+
+  async set_thermostat(service, { fields }) {
+    logger.info(`Scene action set_thermostat <- ${fields.device}`);
+    const updated = await service.setThermostat(fields.device, {
+      mode: fields.mode,
+      fan_mode: fields.fan_mode,
+      heating_setpoint: fields.heating_setpoint,
+      cooling_setpoint: fields.cooling_setpoint,
+    });
+    return { updated_count: updated };
   },
 };
