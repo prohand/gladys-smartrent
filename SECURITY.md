@@ -17,14 +17,16 @@ Include, when you can:
 
 - the version of the integration and of Gladys;
 - what an attacker can do, and the steps to reproduce it;
-- the log lines that help (remove tokens, passwords and addresses first).
+- the log lines that help (remove tokens, passwords, e-mail and addresses first).
 
 The fix ships as a new version of the integration, and the advisory is published
 once users can update.
 
 ## Scope
 
-In scope: the code of this repository and the Docker image it publishes.
+In scope: the code of this repository and the Docker image it publishes — in
+particular the handling of the SmartRent credentials and session tokens, which
+the integration stores in the Gladys configuration and never logs.
 
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and

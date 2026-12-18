@@ -3,79 +3,111 @@
   "type": "device",
   "name": "SmartRent",
   "description": {
-    "en": "Domotique des appartements locatifs américains",
-    "fr": "Intégration SmartRent pour Gladys Assistant.",
-    "de": "SmartRent-Integration für Gladys Assistant.",
-    "es": "Integración de SmartRent para Gladys Assistant."
+    "en": "Control the SmartRent locks, thermostats, switches and leak sensors of your apartment.",
+    "fr": "Pilotez serrures, thermostats, interrupteurs et détecteurs de fuite SmartRent de votre logement.",
+    "de": "Steuern Sie SmartRent-Schlösser, Thermostate, Schalter und Wassermelder Ihrer Wohnung.",
+    "es": "Controle cerraduras, termostatos, interruptores y sensores de fugas SmartRent de su apartamento."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-smartrent:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-smartrent/main/cover.png",
   "categories": ["security"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
+  "countries": ["US", "CA"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "SmartRent account",
+        "fr": "Compte SmartRent",
+        "de": "SmartRent-Konto",
+        "es": "Cuenta SmartRent"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Use the e-mail and password of the SmartRent resident app. The integration goes through the SmartRent cloud: the hub of the apartment has no local access.",
+        "fr": "Utilisez l'e-mail et le mot de passe de l'application résident SmartRent. L'intégration passe par le cloud SmartRent : le hub du logement n'a pas d'accès local.",
+        "de": "Verwenden Sie E-Mail und Passwort der SmartRent-Bewohner-App. Die Integration nutzt die SmartRent-Cloud: Der Hub der Wohnung bietet keinen lokalen Zugriff.",
+        "es": "Use el correo y la contraseña de la aplicación de residentes SmartRent. La integración pasa por la nube SmartRent: el hub del apartamento no tiene acceso local."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://smartrent.com",
+          "label": {
+            "en": "SmartRent website",
+            "fr": "Site de SmartRent",
+            "de": "SmartRent-Website",
+            "es": "Sitio web de SmartRent"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "e.g. resident@example.com",
+        "fr": "ex. resident@example.com",
+        "de": "z. B. bewohner@example.com",
+        "es": "p. ej. residente@example.com"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "tfa_code",
+      "type": "string",
+      "label": {
+        "en": "Two-factor code",
+        "fr": "Code à deux facteurs",
+        "de": "Zwei-Faktor-Code",
+        "es": "Código de dos factores"
+      },
+      "description": {
+        "en": "Only if your account uses two-factor authentication: save once, then enter the code SmartRent sends you and save again.",
+        "fr": "Seulement si votre compte utilise la double authentification : enregistrez une fois, puis saisissez le code reçu de SmartRent et enregistrez à nouveau.",
+        "de": "Nur wenn Ihr Konto die Zwei-Faktor-Authentifizierung nutzt: einmal speichern, dann den von SmartRent gesendeten Code eingeben und erneut speichern.",
+        "es": "Solo si su cuenta usa la autenticación de dos factores: guarde una vez, luego introduzca el código que le envía SmartRent y guarde de nuevo."
+      },
+      "placeholder": {
+        "en": "e.g. 123456",
+        "fr": "ex. 123456",
+        "de": "z. B. 123456",
+        "es": "p. ej. 123456"
+      },
+      "required": false
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Full refresh through the SmartRent API, in seconds. Changes also arrive in real time.",
+        "fr": "Rafraîchissement complet via l'API SmartRent, en secondes. Les changements arrivent aussi en temps réel.",
+        "de": "Vollständige Aktualisierung über die SmartRent-API, in Sekunden. Änderungen kommen auch in Echtzeit an.",
+        "es": "Actualización completa mediante la API de SmartRent, en segundos. Los cambios también llegan en tiempo real."
       },
       "required": false,
       "default": 300,
@@ -85,65 +117,298 @@
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Reconnect to SmartRent and count the devices found. Also asks for a new two-factor code if needed.",
+        "fr": "Se reconnecte à SmartRent et compte les appareils trouvés. Redemande aussi un code à deux facteurs si besoin.",
+        "de": "Verbindet sich erneut mit SmartRent und zählt die gefundenen Geräte. Fordert bei Bedarf auch einen neuen Zwei-Faktor-Code an.",
+        "es": "Se vuelve a conectar a SmartRent y cuenta los dispositivos encontrados. También pide un nuevo código de dos factores si hace falta."
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "lock_state_changed",
+      "label": {
+        "en": "Door locked or unlocked",
+        "fr": "Porte verrouillée ou déverrouillée",
+        "de": "Tür ver- oder entriegelt",
+        "es": "Puerta cerrada o abierta"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A SmartRent lock reports that it was locked or unlocked (keypad, app, manually, auto-lock).",
+        "fr": "Une serrure SmartRent signale qu'elle a été verrouillée ou déverrouillée (clavier, appli, à la main, auto).",
+        "de": "Ein SmartRent-Schloss meldet, dass es ver- oder entriegelt wurde (Tastatur, App, von Hand, automatisch).",
+        "es": "Una cerradura SmartRent indica que se cerró o se abrió (teclado, app, a mano, cierre automático)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Lock",
+            "fr": "Serrure",
+            "de": "Schloss",
+            "es": "Cerradura"
+          }
         },
         {
-          "key": "target",
+          "key": "state",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "locked",
+              "label": {
+                "en": "Locked",
+                "fr": "Verrouillée",
+                "de": "Verriegelt",
+                "es": "Cerrada"
+              }
+            },
+            {
+              "value": "unlocked",
+              "label": {
+                "en": "Unlocked",
+                "fr": "Déverrouillée",
+                "de": "Entriegelt",
+                "es": "Abierta"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "state",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New state",
+            "fr": "Nouvel état",
+            "de": "Neuer Zustand",
+            "es": "Nuevo estado"
+          }
+        },
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Lock name",
+            "fr": "Nom de la serrure",
+            "de": "Name des Schlosses",
+            "es": "Nombre de la cerradura"
+          }
+        },
+        {
+          "key": "last_event",
+          "type": "string",
+          "label": {
+            "en": "Lock event",
+            "fr": "Événement de la serrure",
+            "de": "Schlossereignis",
+            "es": "Evento de la cerradura"
+          }
+        }
+      ]
+    },
+    {
+      "key": "leak_detected",
+      "label": {
+        "en": "Water leak detected",
+        "fr": "Fuite d'eau détectée",
+        "de": "Wasserleck erkannt",
+        "es": "Fuga de agua detectada"
+      },
+      "description": {
+        "en": "A SmartRent leak sensor detects water.",
+        "fr": "Un détecteur de fuite SmartRent détecte de l'eau.",
+        "de": "Ein SmartRent-Wassermelder erkennt Wasser.",
+        "es": "Un sensor de fugas SmartRent detecta agua."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Leak sensor",
+            "fr": "Détecteur de fuite",
+            "de": "Wassermelder",
+            "es": "Sensor de fugas"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Sensor name",
+            "fr": "Nom du détecteur",
+            "de": "Name des Melders",
+            "es": "Nombre del sensor"
+          }
+        }
+      ]
+    },
+    {
+      "key": "device_connectivity_changed",
+      "label": {
+        "en": "Device offline or back online",
+        "fr": "Appareil hors ligne ou de retour",
+        "de": "Gerät offline oder wieder online",
+        "es": "Dispositivo desconectado o de nuevo en línea"
+      },
+      "description": {
+        "en": "SmartRent reports that a device went offline or came back online.",
+        "fr": "SmartRent signale qu'un appareil est passé hors ligne ou est revenu en ligne.",
+        "de": "SmartRent meldet, dass ein Gerät offline gegangen oder wieder online ist.",
+        "es": "SmartRent indica que un dispositivo se desconectó o volvió a estar en línea."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Device",
+            "fr": "Appareil",
+            "de": "Gerät",
+            "es": "Dispositivo"
+          }
+        },
+        {
+          "key": "status",
+          "type": "multi_select",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          },
+          "options": [
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Sin conexión"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Back online",
+                "fr": "De retour en ligne",
+                "de": "Wieder online",
+                "es": "De nuevo en línea"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "battery_low",
+      "label": {
+        "en": "Battery low",
+        "fr": "Batterie faible",
+        "de": "Batterie schwach",
+        "es": "Batería baja"
+      },
+      "description": {
+        "en": "The battery of a SmartRent device drops below 20 %.",
+        "fr": "La batterie d'un appareil SmartRent passe sous 20 %.",
+        "de": "Die Batterie eines SmartRent-Geräts fällt unter 20 %.",
+        "es": "La batería de un dispositivo SmartRent baja del 20 %."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Device",
+            "fr": "Appareil",
+            "de": "Gerät",
+            "es": "Dispositivo"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "battery_level",
+          "type": "number",
+          "label": {
+            "en": "Battery level (%)",
+            "fr": "Niveau de batterie (%)",
+            "de": "Batteriestand (%)",
+            "es": "Nivel de batería (%)"
+          }
+        },
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Device name",
+            "fr": "Nom de l'appareil",
+            "de": "Gerätename",
+            "es": "Nombre del dispositivo"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "set_lock",
+      "label": {
+        "en": "Lock or unlock a door",
+        "fr": "Verrouiller ou déverrouiller une porte",
+        "de": "Tür ver- oder entriegeln",
+        "es": "Cerrar o abrir una puerta"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Send a lock or unlock command to a SmartRent lock.",
+        "fr": "Envoie un ordre de verrouillage ou de déverrouillage à une serrure SmartRent.",
+        "de": "Sendet einen Ver- oder Entriegelungsbefehl an ein SmartRent-Schloss.",
+        "es": "Envía una orden de cierre o apertura a una cerradura SmartRent."
       },
       "timeout_seconds": 15,
       "fields": [
@@ -151,29 +416,297 @@
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Lock",
+            "fr": "Serrure",
+            "de": "Schloss",
+            "es": "Cerradura"
+          },
           "required": true
+        },
+        {
+          "key": "action",
+          "type": "select",
+          "label": {
+            "en": "Action",
+            "fr": "Action",
+            "de": "Aktion",
+            "es": "Acción"
+          },
+          "required": true,
+          "default": "lock",
+          "options": [
+            {
+              "value": "lock",
+              "label": {
+                "en": "Lock",
+                "fr": "Verrouiller",
+                "de": "Verriegeln",
+                "es": "Cerrar"
+              }
+            },
+            {
+              "value": "unlock",
+              "label": {
+                "en": "Unlock",
+                "fr": "Déverrouiller",
+                "de": "Entriegeln",
+                "es": "Abrir"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "locked",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Lock requested",
+            "fr": "Verrouillage demandé",
+            "de": "Verriegelung angefordert",
+            "es": "Cierre solicitado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "lock_all",
+      "label": {
+        "en": "Lock all doors",
+        "fr": "Verrouiller toutes les portes",
+        "de": "Alle Türen verriegeln",
+        "es": "Cerrar todas las puertas"
+      },
+      "description": {
+        "en": "Lock every SmartRent lock that is not locked yet.",
+        "fr": "Verrouille chaque serrure SmartRent qui ne l'est pas encore.",
+        "de": "Verriegelt jedes SmartRent-Schloss, das noch nicht verriegelt ist.",
+        "es": "Cierra todas las cerraduras SmartRent que aún no lo estén."
+      },
+      "timeout_seconds": 15,
+      "outputs": [
+        {
+          "key": "locked_count",
+          "type": "number",
+          "label": {
+            "en": "Doors being locked",
+            "fr": "Portes en cours de verrouillage",
+            "de": "Türen, die verriegelt werden",
+            "es": "Puertas en proceso de cierre"
+          }
+        }
+      ]
+    },
+    {
+      "key": "set_thermostat",
+      "label": {
+        "en": "Set a thermostat",
+        "fr": "Régler un thermostat",
+        "de": "Thermostat einstellen",
+        "es": "Ajustar un termostato"
+      },
+      "description": {
+        "en": "Change the mode, fan mode or setpoints (°F) of a SmartRent thermostat. Empty fields are left as they are.",
+        "fr": "Change le mode, la ventilation ou les consignes (°F) d'un thermostat SmartRent. Les champs vides ne changent pas.",
+        "de": "Ändert Modus, Lüftermodus oder Sollwerte (°F) eines SmartRent-Thermostats. Leere Felder bleiben unverändert.",
+        "es": "Cambia el modo, el ventilador o las consignas (°F) de un termostato SmartRent. Los campos vacíos no cambian."
+      },
+      "timeout_seconds": 15,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Thermostat",
+            "fr": "Thermostat",
+            "de": "Thermostat",
+            "es": "Termostato"
+          },
+          "required": true
+        },
+        {
+          "key": "mode",
+          "type": "select",
+          "label": {
+            "en": "Mode",
+            "fr": "Mode",
+            "de": "Modus",
+            "es": "Modo"
+          },
+          "options": [
+            {
+              "value": "off",
+              "label": {
+                "en": "Off",
+                "fr": "Arrêt",
+                "de": "Aus",
+                "es": "Apagado"
+              }
+            },
+            {
+              "value": "heat",
+              "label": {
+                "en": "Heat",
+                "fr": "Chauffage",
+                "de": "Heizen",
+                "es": "Calefacción"
+              }
+            },
+            {
+              "value": "cool",
+              "label": {
+                "en": "Cool",
+                "fr": "Climatisation",
+                "de": "Kühlen",
+                "es": "Refrigeración"
+              }
+            },
+            {
+              "value": "auto",
+              "label": {
+                "en": "Auto",
+                "fr": "Auto",
+                "de": "Automatisch",
+                "es": "Automático"
+              }
+            },
+            {
+              "value": "aux_heat",
+              "label": {
+                "en": "Auxiliary heat",
+                "fr": "Chauffage d'appoint",
+                "de": "Zusatzheizung",
+                "es": "Calefacción auxiliar"
+              }
+            }
+          ]
+        },
+        {
+          "key": "fan_mode",
+          "type": "select",
+          "label": {
+            "en": "Fan mode",
+            "fr": "Ventilation",
+            "de": "Lüftermodus",
+            "es": "Ventilador"
+          },
+          "options": [
+            {
+              "value": "auto",
+              "label": {
+                "en": "Auto",
+                "fr": "Auto",
+                "de": "Automatisch",
+                "es": "Automático"
+              }
+            },
+            {
+              "value": "on",
+              "label": {
+                "en": "On",
+                "fr": "Marche",
+                "de": "Ein",
+                "es": "Encendido"
+              }
+            }
+          ]
+        },
+        {
+          "key": "heating_setpoint",
+          "type": "number",
+          "label": {
+            "en": "Heating setpoint (°F)",
+            "fr": "Consigne de chauffage (°F)",
+            "de": "Heizsollwert (°F)",
+            "es": "Consigna de calefacción (°F)"
+          },
+          "min": 40,
+          "max": 95
+        },
+        {
+          "key": "cooling_setpoint",
+          "type": "number",
+          "label": {
+            "en": "Cooling setpoint (°F)",
+            "fr": "Consigne de climatisation (°F)",
+            "de": "Kühlsollwert (°F)",
+            "es": "Consigna de refrigeración (°F)"
+          },
+          "min": 40,
+          "max": 95
+        }
+      ],
+      "outputs": [
+        {
+          "key": "updated_count",
+          "type": "number",
+          "label": {
+            "en": "Settings sent",
+            "fr": "Réglages envoyés",
+            "de": "Gesendete Einstellungen",
+            "es": "Ajustes enviados"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_devices",
+      "label": {
+        "en": "Refresh SmartRent devices",
+        "fr": "Actualiser les appareils SmartRent",
+        "de": "SmartRent-Geräte aktualisieren",
+        "es": "Actualizar dispositivos SmartRent"
+      },
+      "description": {
+        "en": "Read every device from SmartRent now, including the online status and battery levels.",
+        "fr": "Relit tout de suite chaque appareil depuis SmartRent, avec l'état de connexion et les batteries.",
+        "de": "Liest sofort alle Geräte von SmartRent, einschließlich Online-Status und Batteriestand.",
+        "es": "Lee ahora todos los dispositivos de SmartRent, con el estado de conexión y las baterías."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "device_count",
+          "type": "number",
+          "label": {
+            "en": "Devices",
+            "fr": "Appareils",
+            "de": "Geräte",
+            "es": "Dispositivos"
+          }
+        },
+        {
+          "key": "offline_count",
+          "type": "number",
+          "label": {
+            "en": "Devices offline",
+            "fr": "Appareils hors ligne",
+            "de": "Geräte offline",
+            "es": "Dispositivos sin conexión"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "smartrent_overview",
+      "label": {
+        "en": "SmartRent apartment",
+        "fr": "Logement SmartRent",
+        "de": "SmartRent-Wohnung",
+        "es": "Apartamento SmartRent"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Locked doors, live temperature, leak sensors and offline devices, with Lock all and Refresh.",
+        "fr": "Portes verrouillées, température, fuites et appareils hors ligne, avec Tout verrouiller.",
+        "de": "Verriegelte Türen, Temperatur, Wassermelder und Offline-Geräte, mit Alle verriegeln.",
+        "es": "Puertas cerradas, temperatura, sensores de fugas y dispositivos sin conexión, con Cerrar todo."
+      },
+      "icon": "home",
+      "action_timeout_seconds": 30
     }
   ]
 }

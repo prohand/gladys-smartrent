@@ -1,169 +1,193 @@
 // -----------------------------------------------------------------------------
-// Dashboard widgets (SDK v0.14+, Gladys 5.1+).
+// Dashboard widget (manifest `widgets`), registered by src/app.js with
+// `gladys.onWidgetGet` / `gladys.onWidgetAction`.
 //
-// A widget puts the integration's own data on the Gladys dashboard without a
-// dedicated core widget. The manifest `widgets` field declares its identity
-// (key, label, icon, optional per-instance `settings`); at runtime the
-// integration returns a DECLARATIVE content — `text`, `value`, `gauge`,
-// `status`, `chart`, `card-list`, `image`, `button` — that the core renders
-// with its own theme, dark mode and translations. No HTML, no CSS.
-//
-// Each entry of WIDGETS is keyed by the widget `key` and exposes:
-//   - get(gladys, { settings, language, units, config }): the content,
-//     registered by index.js with `gladys.onWidgetGet(key, ...)`;
-//   - action(gladys, { actionKey, params, settings, config }) (optional): a
-//     tapped `button` carrying an `action`, registered with
-//     `gladys.onWidgetAction`.
-//
-// Check your contents in the tests with `validateWidgetContent` (exported by
-// the SDK, see test/widgets.test.js), or run with DEBUG=gladys-integration-sdk
-// to have the SDK log every violation of the vocabulary and the budget.
+// `smartrent_overview` shows the essentials of the apartment at a glance:
+// how many doors are locked, the live temperature of the thermostats, the
+// state of every lock and leak sensor, the devices offline — with two
+// shortcuts, "Lock all" and "Refresh". The content is declarative (the core
+// renders it); src/service.js nudges it when a lock, a leak or the
+// connection changes.
 // -----------------------------------------------------------------------------
 
-import {
-  createLogger,
-  DEVICE_FEATURE_CATEGORIES,
-  DEVICE_TRANSPORTS,
-  WIDGET_COLORS,
-} from '@gladysassistant/integration-sdk';
-import { identifyDevice } from './devices/index.js';
-import { weatherStation } from './devices/weatherStation.js';
-import { plug } from './devices/plug.js';
-import { light } from './devices/light.js';
+import { createLogger, WIDGET_COLORS } from '@gladysassistant/integration-sdk';
+import { OVERVIEW_WIDGET, STATUS } from './service.js';
+import { deviceIds, deviceName, findDeviceType } from './devices/index.js';
+import { attributeValue, parseBinary } from './devices/attributes.js';
+import { lock } from './devices/lock.js';
+import { thermostat, THERMOSTAT_FEATURES } from './devices/thermostat.js';
+import { leakSensor } from './devices/sensors.js';
+import { MESSAGES, lockedAllMessage, refreshedMessage } from './messages.js';
 
 const logger = createLogger({ name: 'widgets' });
 
-// Widget key, as declared in the manifest `widgets` field.
-export const DEMO_STATUS_WIDGET = 'demo_status';
+export { OVERVIEW_WIDGET };
 
-// Keys of the `button` actions the demo_status content declares.
-const DEMO_STATUS_ACTIONS = { IDENTIFY_LIGHT: 'identify_light' };
+export const OVERVIEW_ACTIONS = { LOCK_ALL: 'lock_all', REFRESH: 'refresh' };
 
-// How the plug transport reads in the status list.
-const TRANSPORT_STATUS = {
-  [DEVICE_TRANSPORTS.LOCAL]: { value: { en: 'Local', fr: 'Locale' }, color: WIDGET_COLORS.SUCCESS },
-  [DEVICE_TRANSPORTS.CLOUD]: { value: { en: 'Cloud', fr: 'Cloud' }, color: WIDGET_COLORS.INFO },
-  [DEVICE_TRANSPORTS.UNREACHABLE]: {
-    value: { en: 'Unreachable', fr: 'Injoignable' },
-    color: WIDGET_COLORS.DANGER,
+const MAX_STATUS_ITEMS = 10;
+const MAX_TEMPERATURE_TILES = 2;
+
+const TEXT = {
+  locks: {
+    en: 'Locked doors',
+    fr: 'Portes verrouillées',
+    de: 'Verriegelte Türen',
+    es: 'Puertas cerradas',
+  },
+  locked: { en: 'Locked', fr: 'Verrouillée', de: 'Verriegelt', es: 'Cerrada' },
+  unlocked: { en: 'Unlocked', fr: 'Déverrouillée', de: 'Entriegelt', es: 'Abierta' },
+  leak: { en: 'Leak!', fr: 'Fuite !', de: 'Leck!', es: '¡Fuga!' },
+  dry: { en: 'Dry', fr: 'Sec', de: 'Trocken', es: 'Seco' },
+  offline: { en: 'Offline', fr: 'Hors ligne', de: 'Offline', es: 'Sin conexión' },
+  unknown: { en: 'Unknown', fr: 'Inconnu', de: 'Unbekannt', es: 'Desconocido' },
+  lockAll: { en: 'Lock all', fr: 'Tout verrouiller', de: 'Alle verriegeln', es: 'Cerrar todo' },
+  refresh: { en: 'Refresh', fr: 'Actualiser', de: 'Aktualisieren', es: 'Actualizar' },
+  noDevice: {
+    en: 'No supported SmartRent device on this account.',
+    fr: 'Aucun appareil SmartRent compatible sur ce compte.',
+    de: 'Kein unterstütztes SmartRent-Gerät in diesem Konto.',
+    es: 'Ningún dispositivo SmartRent compatible en esta cuenta.',
   },
 };
 
-// A live tile references a feature by its external_id: read it from the
-// discovery payload itself, so the widget and the device never disagree.
-function featureExternalId(gladys, config, blueprint, category) {
-  const device = blueprint.buildDevice(gladys, config);
-  return device.features.find((feature) => feature.category === category).external_id;
+const STATUS_TEXTS = {
+  [STATUS.NOT_CONFIGURED]: MESSAGES.notConfigured,
+  [STATUS.TFA_REQUIRED]: MESSAGES.tfaRequired,
+  [STATUS.AUTH_FAILED]: MESSAGES.invalidCredentials,
+  [STATUS.ERROR]: MESSAGES.unreachable,
+};
+
+function lockItem(device) {
+  const locked = parseBinary(attributeValue(device, 'locked'));
+  return {
+    label: deviceName(device).slice(0, 40),
+    icon: locked === 0 ? 'unlock' : 'lock',
+    value: locked === null ? TEXT.unknown : locked === 1 ? TEXT.locked : TEXT.unlocked,
+    color:
+      locked === null
+        ? WIDGET_COLORS.NEUTRAL
+        : locked === 1
+          ? WIDGET_COLORS.SUCCESS
+          : WIDGET_COLORS.WARNING,
+  };
 }
 
-function plugConnectionStatus(gladys, config) {
-  const { transport, degraded } = plug.transport(gladys, config);
-  const { value, color } = TRANSPORT_STATUS[transport];
-  if (degraded) {
+function leakItem(device) {
+  const leak = parseBinary(attributeValue(device, 'leak'));
+  return {
+    label: deviceName(device).slice(0, 40),
+    icon: 'droplet',
+    value: leak === 1 ? TEXT.leak : leak === 0 ? TEXT.dry : TEXT.unknown,
+    color: leak === 1 ? WIDGET_COLORS.DANGER : WIDGET_COLORS.SUCCESS,
+  };
+}
+
+function offlineItem(device) {
+  return {
+    label: deviceName(device).slice(0, 40),
+    icon: 'wifi-off',
+    value: TEXT.offline,
+    color: WIDGET_COLORS.DANGER,
+  };
+}
+
+/** The content of the overview widget, from the cached SmartRent devices. */
+export function buildOverviewContent(service) {
+  if (!service.connected) {
     return {
-      value: { en: `${value.en} (degraded mode)`, fr: `${value.fr} (mode dégradé)` },
-      color: WIDGET_COLORS.WARNING,
+      ttl_seconds: 60,
+      components: [{ type: 'text', text: STATUS_TEXTS[service.status] ?? MESSAGES.notConnected }],
     };
   }
-  return { value, color };
+  const devices = [...service.devices.values()];
+  if (devices.length === 0) {
+    return { ttl_seconds: 300, components: [{ type: 'text', text: TEXT.noDevice }] };
+  }
+  const locks = devices.filter((device) => findDeviceType(device) === lock);
+  const thermostats = devices.filter((device) => findDeviceType(device) === thermostat);
+  const leaks = devices.filter((device) => findDeviceType(device) === leakSensor);
+  const components = [];
+
+  if (locks.length > 0) {
+    const lockedCount = locks.filter(
+      (device) => parseBinary(attributeValue(device, 'locked')) === 1,
+    ).length;
+    components.push({
+      type: 'value',
+      label: TEXT.locks,
+      icon: 'lock',
+      value: `${lockedCount}/${locks.length}`,
+      color: lockedCount === locks.length ? WIDGET_COLORS.SUCCESS : WIDGET_COLORS.WARNING,
+    });
+  }
+  // Live tiles: they follow the published states without any refresh.
+  for (const device of thermostats.slice(0, MAX_TEMPERATURE_TILES)) {
+    components.push({
+      type: 'value',
+      label: deviceName(device).slice(0, 24),
+      icon: 'thermometer',
+      device_feature: deviceIds(service.gladys, device).feature(THERMOSTAT_FEATURES.TEMPERATURE),
+    });
+  }
+
+  // What needs attention first: leaks, offline devices, unlocked doors.
+  const items = [
+    ...leaks.filter((device) => parseBinary(attributeValue(device, 'leak')) === 1).map(leakItem),
+    ...devices.filter((device) => device.online === false).map(offlineItem),
+    ...locks.map(lockItem),
+    ...leaks.filter((device) => parseBinary(attributeValue(device, 'leak')) !== 1).map(leakItem),
+  ].slice(0, MAX_STATUS_ITEMS);
+  if (items.length > 0) {
+    components.push({ type: 'status', items });
+  }
+
+  if (locks.length > 0) {
+    components.push({
+      type: 'button',
+      label: TEXT.lockAll,
+      icon: 'lock',
+      style: 'primary',
+      action: { key: OVERVIEW_ACTIONS.LOCK_ALL, confirm: true },
+    });
+  }
+  components.push({
+    type: 'button',
+    label: TEXT.refresh,
+    icon: 'refresh-cw',
+    style: 'secondary',
+    action: { key: OVERVIEW_ACTIONS.REFRESH },
+  });
+
+  return {
+    // The service nudges the widget on every lock, leak or connection
+    // change: the TTL is only a safety net.
+    ttl_seconds: 300,
+    components,
+  };
 }
 
 export const WIDGETS = {
-  [DEMO_STATUS_WIDGET]: {
-    // `settings` holds the per-instance values of the declared `settings`
-    // (none here); `language` and `units` are those of the user viewing the
-    // dashboard, for the values you format yourself. Multi-language objects
-    // (`{ en, fr }`) are picked by the core, like everywhere else.
-    async get(gladys, { config }) {
-      logger.debug(`onWidgetGet <- ${DEMO_STATUS_WIDGET}`);
-      return {
-        // Reload policy: the computed parts below only change with the
-        // config, and index.js nudges the widget on every (re)connection and
-        // config update (see refreshWidgets) — the TTL is just a safety net.
-        ttl_seconds: 300,
-        components: [
-          // Device-bound tiles: LIVE, they follow the published states over
-          // the core's real-time path. No TTL, no nudge involved.
-          {
-            type: 'value',
-            label: { en: 'Temperature', fr: 'Température' },
-            icon: 'thermometer',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              weatherStation,
-              DEVICE_FEATURE_CATEGORIES.TEMPERATURE_SENSOR,
-            ),
-          },
-          {
-            type: 'value',
-            label: { en: 'Office plug', fr: 'Prise du bureau' },
-            icon: 'zap',
-            device_feature: featureExternalId(
-              gladys,
-              config,
-              plug,
-              DEVICE_FEATURE_CATEGORIES.ENERGY_SENSOR,
-            ),
-          },
-          // Computed rows: what the integration knows that no device feature
-          // carries. Served from the core cache until the TTL or a nudge.
-          {
-            type: 'status',
-            items: [
-              {
-                label: { en: 'Plug connection', fr: 'Connexion de la prise' },
-                icon: 'wifi',
-                ...plugConnectionStatus(gladys, config),
-              },
-              {
-                label: { en: 'Observed location', fr: 'Position observée' },
-                icon: 'map-pin',
-                value: `${config.latitude.toFixed(2)}, ${config.longitude.toFixed(2)}`,
-                color: WIDGET_COLORS.NEUTRAL,
-              },
-            ],
-          },
-          // `params` are declared HERE and sent back as-is: the handler never
-          // receives user input (a dashboard can hang on a public wall).
-          {
-            type: 'button',
-            label: { en: 'Identify the light', fr: 'Identifier la lampe' },
-            icon: 'eye',
-            style: 'secondary',
-            action: {
-              key: DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT,
-              params: { device: light.deviceExternalId(gladys) },
-            },
-          },
-        ],
-      };
+  [OVERVIEW_WIDGET]: {
+    async get(service) {
+      logger.debug(`onWidgetGet <- ${OVERVIEW_WIDGET}`);
+      return buildOverviewContent(service);
     },
 
-    // Resolve an optional toast (string or multi-language object, ≤ 200
-    // characters). After a successful action the core drops the cached
-    // content and every open dashboard refetches it: no nudge needed.
-    async action(gladys, { actionKey, params, config }) {
-      logger.info(`onWidgetAction <- ${DEMO_STATUS_WIDGET}.${actionKey}`);
-      if (actionKey === DEMO_STATUS_ACTIONS.IDENTIFY_LIGHT) {
-        return identifyDevice(gladys, params.device, config);
+    async action(service, { actionKey }) {
+      logger.info(`onWidgetAction <- ${OVERVIEW_WIDGET}.${actionKey}`);
+      if (actionKey === OVERVIEW_ACTIONS.LOCK_ALL) {
+        return lockedAllMessage(await service.lockAll());
+      }
+      if (actionKey === OVERVIEW_ACTIONS.REFRESH) {
+        if (!service.connected) {
+          throw new Error(MESSAGES.notConnected.en);
+        }
+        const { device_count: deviceCount } = await service.refresh();
+        return refreshedMessage(deviceCount);
       }
       // Throwing acks the action as failed: the message reaches the user.
       throw new Error(`Unknown widget action: ${actionKey}`);
     },
   },
 };
-
-/**
- * Freshness nudge: ask the core to re-pull every widget NOW instead of
- * waiting for the content TTL. Call it when you KNOW a computed content
- * changed (here: the config, which drives the plug transport and the observed
- * location) — and after every (re)connection, since the nudges are
- * fire-and-forget: rate-limited core-side to 1 per 10 s per widget, dropped
- * silently while disconnected.
- */
-export function refreshWidgets(gladys) {
-  for (const key of Object.keys(WIDGETS)) {
-    gladys.requestWidgetRefresh(key);
-  }
-}

@@ -13,5 +13,21 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the SmartRent integration, created from the Gladys JavaScript template.
+- SmartRent account login through the SmartRent cloud (e-mail and password, two-factor code), with the session kept across restarts.
+- Devices: door locks (lock/unlock, last lock event), thermostats (temperature, humidity, heating and cooling setpoints in °F, mode, fan mode, operating state), switches, dimmers, water leak and motion sensors, battery levels.
+- Real-time updates and commands through the SmartRent socket, plus a full refresh at a configurable interval; offline devices show the "unreachable" badge.
+- Scene triggers: door locked or unlocked, water leak detected, device offline or back online, battery low.
+- Scene actions: lock or unlock a door, lock all doors, set a thermostat, refresh the devices.
+- "SmartRent apartment" dashboard widget, with the "Lock all" and "Refresh" buttons.
+- "Test the connection" action in the Configuration screen.
+- Manifest, messages and documentation in English, French, German and Spanish.
+
+### Changed
+
+- `@gladysassistant/integration-sdk` checked at its latest version (0.16.1).
+
+### Removed
+
+- The example devices, weather provider and demo widget of the template.
 
 [Unreleased]: https://github.com/prohand/gladys-smartrent/commits/main
