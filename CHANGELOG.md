@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-22
+
 ### Fixed
 
 - A SmartRent server that never answers no longer blocks the reads for up to five
@@ -39,5 +41,6 @@ the notes of the version's GitHub Release.
 
 - The example devices, weather provider and demo widget of the template.
 
-[Unreleased]: https://github.com/prohand/gladys-smartrent/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/prohand/gladys-smartrent/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/prohand/gladys-smartrent/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/prohand/gladys-smartrent/releases/tag/v1.1.0
