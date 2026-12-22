@@ -319,3 +319,17 @@ test('a Gladys disconnection stops the SmartRent socket', async (t) => {
   assert.equal(service.status, STATUS.STOPPED);
   assert.equal(FakeWebSocket.last.readyState, 3);
 });
+
+test('a Gladys that refuses the status does not stop the connection retries', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { gladys, service, cloud } = await setup({ cloudOptions: {} });
+  t.after(() => service.stop());
+  service.stop();
+  cloud.state.down = true;
+  t.mock.method(gladys, 'setConnectionStatus', async () => {
+    throw new Error('Gladys is restarting');
+  });
+  await service.connect();
+  assert.equal(service.status, STATUS.ERROR);
+  assert.ok(service.retryTimer, 'the next attempt is scheduled');
+});

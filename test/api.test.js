@@ -103,3 +103,18 @@ test('lists wrapped in data are read too', async () => {
   const { devices } = await api.listDevices();
   assert.deepEqual(devices, [{ id: 5, type: 'thermostat', hub_id: 1 }]);
 });
+
+test('every request has a deadline, a body cut by it is not an empty answer', async () => {
+  let signal;
+  const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  const api = new SmartRentApi({
+    fetch: async (_url, options) => {
+      signal = options.signal;
+      return { status: 200, ok: true, json: () => Promise.reject(timeout) };
+    },
+  });
+  await assert.rejects(api.login(CREDENTIALS.email, CREDENTIALS.password), {
+    name: 'TimeoutError',
+  });
+  assert.ok(signal instanceof AbortSignal);
+});

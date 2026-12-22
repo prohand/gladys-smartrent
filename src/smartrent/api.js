@@ -18,6 +18,9 @@ const API_PREFIX = '/api/v2';
 // Refresh the access token this long before it expires.
 const EXPIRY_MARGIN_SECONDS = 60;
 
+// `fetch` alone waits up to 5 minutes for a silent server.
+export const REQUEST_TIMEOUT_MS = 15_000;
+
 export class SmartRentAuthError extends Error {
   /**
    * @param {'invalid_credentials' | 'tfa_required' | 'tfa_invalid'} code
@@ -112,11 +115,15 @@ export class SmartRentApi {
         ...headers,
       },
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     let json;
     try {
       json = await response.json();
-    } catch {
+    } catch (err) {
+      if (err?.name === 'TimeoutError') {
+        throw err;
+      }
       // An empty or non-JSON body (a proxy error page...).
       json = null;
     }
