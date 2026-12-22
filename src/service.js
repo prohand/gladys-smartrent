@@ -150,7 +150,7 @@ export class SmartRentService {
     const { email, password } = this.config;
     if (!email || !password) {
       this.status = STATUS.NOT_CONFIGURED;
-      await this.gladys.setConnectionStatus(false, MESSAGES.notConfigured);
+      await this.reportStatus(false, MESSAGES.notConfigured);
       return;
     }
     this.status = STATUS.CONNECTING;
@@ -166,11 +166,23 @@ export class SmartRentService {
       this.status = STATUS.CONNECTED;
       this.retries = 0;
       logger.info(`Connected to SmartRent: ${this.devices.size} supported device(s)`);
-      await this.gladys.setConnectionStatus(true);
+      await this.reportStatus(true);
       this.requestWidgetRefresh();
     } catch (err) {
       if (generation !== this.generation) return;
       await this.handleConnectError(err);
+    }
+  }
+
+  /**
+   * Never throws: called from the retry timer, that nobody awaits. A Gladys
+   * that is restarting would otherwise stop the container, or the retries.
+   */
+  async reportStatus(connected, message) {
+    try {
+      await this.gladys.setConnectionStatus(connected, message);
+    } catch (err) {
+      logger.warn(`Could not report the connection status: ${err.message}`);
     }
   }
 
@@ -187,7 +199,7 @@ export class SmartRentService {
       logger.warn(`SmartRent login: ${err.message}`);
       // No automatic retry: it would only be refused again (and could lock
       // the account). The next configuration save tries again.
-      await this.gladys.setConnectionStatus(false, message ?? MESSAGES.invalidCredentials);
+      await this.reportStatus(false, message ?? MESSAGES.invalidCredentials);
       this.requestWidgetRefresh();
       return;
     }
@@ -195,7 +207,7 @@ export class SmartRentService {
     const delay = Math.min(RETRY_BASE_MS * 2 ** this.retries, RETRY_MAX_MS);
     this.retries += 1;
     logger.warn(`SmartRent unreachable (${err.message}), retry in ${delay / 1000} s`);
-    await this.gladys.setConnectionStatus(false, MESSAGES.unreachable);
+    await this.reportStatus(false, MESSAGES.unreachable);
     this.requestWidgetRefresh();
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;

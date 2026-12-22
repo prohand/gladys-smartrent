@@ -14,6 +14,8 @@ the notes of the version's GitHub Release.
 
 - A SmartRent server that never answers no longer blocks the reads for up to five
   minutes: every request now gives up after 15 seconds.
+- An error of Gladys while the connection status is reported (restart, too many
+  requests) no longer stops the integration, nor the connection retries.
 
 ## [1.1.0] - 2026-12-18
 
